@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    /* Default theme colors - will be overridden by store settings */
+    --primary-50: #FFF5F0;
+    --primary-100: #FFE6D9;
+    --primary-200: #FFCDB3;
+    --primary-300: #FFB18D;
+    --primary-400: #FF9567;
+    --primary-500: #FF6B35;
+    --primary-600: #E55A2B;
+    --primary-700: #CC4A21;
+    --primary-800: #B33917;
+    --primary-900: #99290D;
+    --secondary-500: #004E89;
+    --accent-500: #F7931E;
+    --font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Dark theme support */
+.theme-dark {
+    --bg-primary: #1a1a1a;
+    --bg-secondary: #2a2a2a;
+    --text-primary: #ffffff;
+    --text-secondary: #a0a0a0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: #f9fafb;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Base layer */
+@layer base {
+
+    input,
+    textarea,
+    select {
+        @apply outline-none;
+    }
+}
+
+/* Component layer */
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all duration-200 active:scale-95;
+    }
+
+    .btn-primary {
+        @apply btn bg-primary-500 text-white hover:bg-primary-600;
+    }
+
+    .btn-secondary {
+        @apply btn bg-secondary-500 text-white hover:opacity-90;
+    }
+
+    .btn-ghost {
+        @apply btn bg-transparent hover:bg-gray-100;
+    }
+
+    .btn-sm {
+        @apply px-3 py-1.5 text-sm;
+    }
+
+    .btn-md {
+        @apply px-4 py-2;
+    }
+
+    .btn-lg {
+        @apply px-6 py-3 text-lg;
+    }
+
+    .card {
+        @apply bg-white rounded-2xl p-4 shadow-sm;
+    }
+
+    .badge {
+        @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium;
+    }
+
+    .input {
+        @apply w-full px-4 py-3 border border-gray-200 rounded-xl bg-white focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition-all;
+    }
+}
+
+/* Animations */
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slide-up {
+    from {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulse-soft {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.3s ease-out forwards;
+}
+
+.animate-slide-up {
+    animation: slide-up 0.3s ease-out forwards;
+}
+
+/* Hide scrollbar but keep functionality */
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}

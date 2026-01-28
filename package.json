@@ -1,0 +1,31 @@
+{
+  "name": "full-pedidos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plataforma White-Label de Delivery Completa",
+  "author": "Full Pedidos Team",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "db:generate": "turbo run db:generate --filter=@full-pedidos/api",
+    "db:push": "turbo run db:push --filter=@full-pedidos/api",
+    "db:migrate": "turbo run db:migrate --filter=@full-pedidos/api",
+    "db:studio": "turbo run db:studio --filter=@full-pedidos/api"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "prettier": "^3.2.4",
+    "turbo": "^2.0.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}

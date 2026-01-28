@@ -1,0 +1,579 @@
+// Full Pedidos - Prisma Schema
+// Schema completo do banco de dados multi-tenant
+// Usando SQLite para desenvolvimento local
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// ============================================
+// USUÁRIOS E AUTENTICAÇÃO
+// ============================================
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stores Store[]
+}
+
+// ============================================
+// ESTABELECIMENTOS (MULTI-TENANT)
+// ============================================
+
+model Store {
+  id          String  @id @default(uuid())
+  slug        String  @unique
+  name        String
+  description String?
+  logo        String?
+  banner      String?
+  phone       String
+  whatsapp    String?
+  email       String?
+
+  address       String
+  addressNumber String?
+  complement    String?
+  neighborhood  String
+  city          String
+  state         String
+  zipCode       String
+  latitude      Float?
+  longitude     Float?
+
+  isActive       Boolean @default(true)
+  isOpen         Boolean @default(true)
+  minOrderValue  Float   @default(0)
+  deliveryFee    Float   @default(0)
+  deliveryRadius Float   @default(5)
+  avgPrepTime    Int     @default(30)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categories         Category[]
+  products           Product[]
+  orders             Order[]
+  customers          Customer[]
+  coupons            Coupon[]
+  reviews            Review[]
+  dashboardUsers     DashboardUser[]
+  operatingHours     OperatingHours[]
+  deliveryZones      DeliveryZone[]
+  settings           StoreSettings?
+  favoriteProducts   FavoriteProduct[]
+  banners            Banner[]
+  pushSubscriptions  PushSubscription[]
+  pushCampaigns      PushCampaign[]
+
+  @@index([slug])
+  @@index([userId])
+}
+
+model StoreSettings {
+  id              String  @id @default(uuid())
+  primaryColor    String  @default("#FF6B35")
+  secondaryColor  String  @default("#004E89")
+  accentColor     String  @default("#F7931E")
+  theme           String  @default("modern") // modern, classic, minimal, dark
+  layout          String  @default("grid")   // grid, list, compact
+  fontFamily      String  @default("Inter")
+  headerStyle     String  @default("sticky") // sticky, fixed, floating
+  cardStyle       String  @default("rounded") // rounded, square, flat
+  showBanners     Boolean @default(true)
+  showCategories  Boolean @default(true)
+  showSearch      Boolean @default(true)
+  customDomain    String?
+  gaTrackingId    String?
+  fbPixelId       String?
+  metaTitle       String?
+  metaDescription String?
+  coverImage      String?
+  favicon         String?
+
+  storeId String @unique
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model OperatingHours {
+  id        String  @id @default(uuid())
+  dayOfWeek Int
+  openTime  String
+  closeTime String
+  isActive  Boolean @default(true)
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model DeliveryZone {
+  id          String  @id @default(uuid())
+  name        String
+  fee         Float
+  minDistance Float?
+  maxDistance Float?
+  isActive    Boolean @default(true)
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model DashboardUser {
+  id        String   @id @default(uuid())
+  email     String
+  password  String
+  name      String
+  role      String   @default("STAFF")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([email, storeId])
+  @@index([storeId])
+}
+
+// ============================================
+// CARDÁPIO
+// ============================================
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  icon        String?
+  image       String?
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  products Product[]
+
+  @@index([storeId])
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  promoPrice  Float?
+  image       String?
+  images      String?  // JSON array como string
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  prepTime    Int?
+  stock       Int?
+  sku         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  storeId    String
+  categoryId String
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  variations       ProductVariation[]
+  complementGroups ComplementGroup[]
+  orderItems       OrderItem[]
+  favorites        FavoriteProduct[]
+
+  @@index([storeId])
+  @@index([categoryId])
+}
+
+model ProductVariation {
+  id       String  @id @default(uuid())
+  name     String
+  price    Float
+  isActive Boolean @default(true)
+  order    Int     @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  orderItems OrderItem[]
+
+  @@index([productId])
+}
+
+model ComplementGroup {
+  id           String  @id @default(uuid())
+  name         String
+  description  String?
+  isRequired   Boolean @default(false)
+  minSelection Int     @default(0)
+  maxSelection Int?
+  order        Int     @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  complements Complement[]
+
+  @@index([productId])
+}
+
+model Complement {
+  id       String  @id @default(uuid())
+  name     String
+  price    Float
+  isActive Boolean @default(true)
+  order    Int     @default(0)
+
+  groupId String
+  group   ComplementGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  orderItemComplements OrderItemComplement[]
+
+  @@index([groupId])
+}
+
+// ============================================
+// CLIENTES
+// ============================================
+
+model Customer {
+  id        String    @id @default(uuid())
+  name      String
+  email     String?
+  phone     String
+  cpf       String?
+  birthday  DateTime?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  addresses         Address[]
+  orders            Order[]
+  reviews           Review[]
+  favorites         FavoriteProduct[]
+  pushSubscriptions PushSubscription[]
+
+  @@unique([phone, storeId])
+  @@index([storeId])
+}
+
+model Address {
+  id           String  @id @default(uuid())
+  label        String?
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String
+  zipCode      String
+  reference    String?
+  latitude     Float?
+  longitude    Float?
+  isDefault    Boolean @default(false)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  orders Order[]
+
+  @@index([customerId])
+}
+
+model FavoriteProduct {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  customerId String
+  productId  String
+  storeId    String
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, productId])
+  @@index([customerId])
+}
+
+// ============================================
+// PEDIDOS
+// ============================================
+
+model Order {
+  id          String @id @default(uuid())
+  orderNumber Int
+  status      String @default("PENDING")
+
+  deliveryType  String
+  paymentMethod String
+  paymentStatus String @default("PENDING")
+  changeFor     Float?
+
+  subtotal    Float
+  deliveryFee Float @default(0)
+  discount    Float @default(0)
+  total       Float
+
+  notes        String?
+  scheduledFor DateTime?
+  confirmedAt  DateTime?
+  preparingAt  DateTime?
+  readyAt      DateTime?
+  dispatchedAt DateTime?
+  deliveredAt  DateTime?
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  storeId    String
+  customerId String
+  addressId  String?
+  couponId   String?
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id])
+  address  Address? @relation(fields: [addressId], references: [id])
+  coupon   Coupon?  @relation(fields: [couponId], references: [id])
+
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  payment       Payment?
+  review        Review?
+
+  @@unique([orderNumber, storeId])
+  @@index([storeId])
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  quantity  Int
+  unitPrice Float
+  total     Float
+  notes     String?
+
+  orderId     String
+  productId   String
+  variationId String?
+
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product           @relation(fields: [productId], references: [id])
+  variation ProductVariation? @relation(fields: [variationId], references: [id])
+
+  complements OrderItemComplement[]
+
+  @@index([orderId])
+}
+
+model OrderItemComplement {
+  id       String @id @default(uuid())
+  quantity Int    @default(1)
+  price    Float
+
+  orderItemId  String
+  complementId String
+
+  orderItem  OrderItem  @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  complement Complement @relation(fields: [complementId], references: [id])
+
+  @@index([orderItemId])
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid())
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+// ============================================
+// PAGAMENTOS
+// ============================================
+
+model Payment {
+  id           String    @id @default(uuid())
+  externalId   String?
+  method       String
+  status       String    @default("PENDING")
+  amount       Float
+  pixQrCode    String?
+  pixCopyPaste String?
+  paidAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// CUPONS
+// ============================================
+
+model Coupon {
+  id                 String   @id @default(uuid())
+  code               String
+  type               String
+  value              Float
+  minOrderValue      Float?
+  maxDiscount        Float?
+  maxUses            Int?
+  usesCount          Int      @default(0)
+  maxUsesPerCustomer Int      @default(1)
+  validFrom          DateTime
+  validUntil         DateTime
+  isActive           Boolean  @default(true)
+  firstOrderOnly     Boolean  @default(false)
+  deliveryOnly       Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  orders Order[]
+
+  @@unique([code, storeId])
+  @@index([storeId])
+  @@index([code])
+}
+
+// ============================================
+// AVALIAÇÕES
+// ============================================
+
+model Review {
+  id              String    @id @default(uuid())
+  rating          Int
+  comment         String?
+  photos          String?   // JSON array como string
+  response        String?
+  respondedAt     DateTime?
+  isVisible       Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  foodRating      Int?
+  packagingRating Int?
+  deliveryRating  Int?
+
+  orderId    String @unique
+  customerId String
+  storeId    String
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id])
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([rating])
+}
+
+// ============================================
+// BANNERS E MARKETING
+// ============================================
+
+model Banner {
+  id          String    @id @default(uuid())
+  title       String
+  imageUrl    String
+  linkUrl     String?
+  linkType    String    @default("none") // none, product, category, external
+  linkValue   String?   // productId, categoryId, or external URL
+  position    Int       @default(0)
+  isActive    Boolean   @default(true)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([isActive])
+}
+
+// ============================================
+// PUSH NOTIFICATIONS
+// ============================================
+
+model PushSubscription {
+  id           String   @id @default(uuid())
+  endpoint     String
+  p256dh       String   // Public key
+  auth         String   // Auth secret
+  userAgent    String?
+  deviceName   String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime @default(now())
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([endpoint, storeId])
+  @@index([storeId])
+  @@index([customerId])
+}
+
+model PushCampaign {
+  id            String    @id @default(uuid())
+  title         String
+  body          String
+  icon          String?
+  image         String?
+  url           String?   // URL to open when clicked
+  targetType    String    @default("all") // all, customers, segment
+  targetFilter  String?   // JSON filter for segmentation
+  scheduledAt   DateTime?
+  sentAt        DateTime?
+  status        String    @default("draft") // draft, scheduled, sending, sent, failed
+  totalSent     Int       @default(0)
+  totalDelivered Int      @default(0)
+  totalClicked  Int       @default(0)
+  totalFailed   Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([status])
+}
+
